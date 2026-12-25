@@ -47,6 +47,7 @@
     { TMaskEdit with WM_ERASEBKGND suppressed — background consistent with CWSDatePicker }
     TCWSBufferedMaskEdit = class(TMaskEdit)
     protected
+      procedure DoStyleElementsChanged; override;
       procedure WMEraseBkgnd(var Msg: TWMEraseBkgnd); message WM_ERASEBKGND;
     public
       function GetCleanText: string;
@@ -306,6 +307,8 @@
       procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
 
     protected
+      procedure SetStyleElements(const Value: TStyleElements); override;
+      procedure DoStyleElementsChanged; override;
       procedure CreateParams(var Params: TCreateParams); override;
       procedure Paint; override;
       procedure Resize; override;
@@ -365,6 +368,7 @@
       property Enabled;
       property Font;
       property ParentFont;
+      property StyleElements;
       property ParentShowHint;
       property PopupMenu;
       property ShowHint;
@@ -680,6 +684,18 @@
   end;
 
   { TCWSBufferedMaskEdit }
+
+  procedure TCWSBufferedMaskEdit.DoStyleElementsChanged;
+  begin
+    { Style colours are read on every paint, so repainting is enough. The default
+      creates a new window instead, which drops focus, selection and the
+      in-place editor. }
+    if (StyleName = '') and HandleAllocated then
+      RedrawWindow(Handle, nil, 0,
+        RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN)
+    else
+      inherited;
+  end;
 
   procedure TCWSBufferedMaskEdit.WMEraseBkgnd(var Msg: TWMEraseBkgnd);
   begin
@@ -2421,6 +2437,18 @@
       TCWSDatePicker
     ════════════════════════════════════════════════════════════════════════════ }
 
+  procedure TCWSDatePicker.DoStyleElementsChanged;
+  begin
+    { Style colours are read on every paint, so repainting is enough. The default
+      creates a new window instead, which drops focus, selection and the
+      in-place editor. }
+    if (StyleName = '') and HandleAllocated then
+      RedrawWindow(Handle, nil, 0,
+        RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN)
+    else
+      inherited;
+  end;
+
   constructor TCWSDatePicker.Create(AOwner: TComponent);
   begin
     inherited Create(AOwner);
@@ -2479,6 +2507,16 @@
     DestroyEdit;
     FBuffer.Free;
     inherited;
+  end;
+
+  procedure TCWSDatePicker.SetStyleElements(const Value: TStyleElements);
+  begin
+    inherited;
+    { The inner edit has its own StyleElements. Without forwarding them a VCL
+      style keeps painting it with its own text (seFont) and background
+      (seClient) colours. }
+    if Assigned(FInternalEdit) then
+      FInternalEdit.StyleElements := Value;
   end;
 
   procedure TCWSDatePicker.CreateEdit;

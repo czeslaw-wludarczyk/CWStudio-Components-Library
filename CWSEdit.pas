@@ -61,6 +61,7 @@ type
     procedure PaintMaskedText(DC: HDC);
     procedure RepaintMaskedText;
   protected
+    procedure DoStyleElementsChanged; override;
     procedure CreateParams(var Params: TCreateParams); override;
     procedure CreateWnd; override;
     procedure WMEraseBkgnd(var Msg: TWMEraseBkgnd); message WM_ERASEBKGND;
@@ -214,6 +215,8 @@ type
     procedure PaintToBuffer;
     procedure DrawIcon(G: TGPGraphics; Rect: TGPRectF; Style: TCWSEditButtonStyle);
   protected
+    procedure SetStyleElements(const Value: TStyleElements); override;
+    procedure DoStyleElementsChanged; override;
     procedure CreateParams(var Params: TCreateParams); override;
     procedure Paint; override;
     procedure Resize; override;
@@ -300,6 +303,7 @@ type
     property Enabled;
     property Font;
     property ParentFont;
+    property StyleElements;
     property ParentShowHint;
     property PopupMenu;
     property ShowHint;
@@ -370,6 +374,18 @@ begin
 end;
 
   { TCWSBufferedEdit }
+
+procedure TCWSBufferedEdit.DoStyleElementsChanged;
+begin
+  { Style colours are read on every paint, so repainting is enough. The default
+    creates a new window instead, which drops focus, selection and the
+    in-place editor. }
+  if (StyleName = '') and HandleAllocated then
+    RedrawWindow(Handle, nil, 0,
+      RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN)
+  else
+    inherited;
+end;
 
 procedure TCWSBufferedEdit.CreateParams(var Params: TCreateParams);
 begin
@@ -707,6 +723,18 @@ end;
 
 { TCWSEdit }
 
+procedure TCWSEdit.DoStyleElementsChanged;
+begin
+  { Style colours are read on every paint, so repainting is enough. The default
+    creates a new window instead, which drops focus, selection and the
+    in-place editor. }
+  if (StyleName = '') and HandleAllocated then
+    RedrawWindow(Handle, nil, 0,
+      RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN)
+  else
+    inherited;
+end;
+
 constructor TCWSEdit.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
@@ -767,6 +795,16 @@ begin
   FButtonIcon.Free;
   FBuffer.Free;
   inherited;
+end;
+
+procedure TCWSEdit.SetStyleElements(const Value: TStyleElements);
+begin
+  inherited;
+  { The inner edit has its own StyleElements. Without forwarding them a VCL
+    style keeps painting it with its own text (seFont) and background
+    (seClient) colours. }
+  if Assigned(FEdit) then
+    FEdit.StyleElements := Value;
 end;
 
 function TCWSEdit.GetButtonRect: TRect;

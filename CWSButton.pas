@@ -177,6 +177,7 @@ type
     procedure Loaded; override;
     procedure DefineProperties(Filer: TFiler); override;
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
+    procedure SetStyleElements(const Value: TStyleElements); override;
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
     procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
     procedure CMDialogKey(var Message: TCMDialogKey); message CM_DIALOGKEY;
@@ -210,6 +211,7 @@ type
     property Enabled;
     property Font;
     property ParentFont;
+    property StyleElements;
     property TabOrder;
     property TabStop;
 
@@ -681,6 +683,15 @@ begin
   ApplyFontToLabel;
   Resize;
   Invalidate;
+end;
+
+procedure TCWSButton.SetStyleElements(const Value: TStyleElements);
+begin
+  inherited;
+  { The caption label has its own StyleElements. Without forwarding them a
+    VCL style keeps painting the text with its own colour (seFont). }
+  if Assigned(FLabelCaption) then
+    FLabelCaption.StyleElements := Value;
 end;
 
 procedure TCWSButton.CMDialogKey(var Message: TCMDialogKey);

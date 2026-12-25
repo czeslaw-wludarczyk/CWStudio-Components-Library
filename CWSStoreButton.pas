@@ -125,6 +125,7 @@ type
     function  ScaledCursorHeight: Integer;
 
   protected
+    procedure SetStyleElements(const Value: TStyleElements); override;
     procedure Resize; override;
     procedure Loaded; override;
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
@@ -146,6 +147,7 @@ type
     property ShowHint;
     property Font;
     property ParentFont;
+    property StyleElements;
     property Visible;
     property Enabled;
 
@@ -297,6 +299,15 @@ end;
 destructor TCWSStoreButton.Destroy;
 begin
   inherited;
+end;
+
+procedure TCWSStoreButton.SetStyleElements(const Value: TStyleElements);
+begin
+  inherited;
+  { The caption label has its own StyleElements. Without forwarding them a
+    VCL style keeps painting the text with its own colour (seFont). }
+  if Assigned(Fdescription) then
+    Fdescription.StyleElements := Value;
 end;
 
 function TCWSStoreButton.ScaledCursorHeight: Integer;

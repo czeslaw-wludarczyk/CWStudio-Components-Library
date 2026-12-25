@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ---
 
+## [1.9.41] — 2026-12-25
+
+- **Fix** **The color properties of the controls work with VCL styles: `StyleElements` is now published and passed on to the inner control.** With a VCL style active, the inner VCL control (a caption label, edit, memo or grid) took its colors from the style, so the color properties of the CWS control had no effect, and there was no way to switch that off. The default look is unchanged; to use your own colors remove elements from `StyleElements` in the Object Inspector or in code, e.g. `CWSCheckBox1.StyleElements := CWSCheckBox1.StyleElements - [seFont]`:
+  - `TCWSCheckBox`, `TCWSRadioButton`, `TCWSSwitch`, `TCWSButton`, `TCWSMenuButton`, `TCWSStoreButton` — without `seFont` the text uses the control's own colors (`FontColor...`, `CaptionColor...`, `MenuColorText...`, `DescriptionColor...`);
+  - `TCWSEdit`, `TCWSEditMask`, `TCWSMemo`, `TCWSComboBox`, `TCWSDatePicker` — without `seFont` the text, without `seClient` the background and the text use the control's own colors;
+  - `TCWSStringGrid`, `TCWSDBGrid` — the same for the in-place editor; in `TCWSStringGrid` `seClient` also decides about the area outside the cells. The cells themselves always use the grid's own colors.
+- **Change** `TCWSEdit`, `TCWSEditMask`, `TCWSMemo`, `TCWSComboBox`, `TCWSDatePicker`, `TCWSStringGrid`, `TCWSDBGrid`: **changing `StyleElements` at run time repaints the control instead of recreating its window.** The VCL default recreates the window, which dropped the focus and the selection, scrolled the memo back to the top and committed an unfinished text from the grid's in-place editor to the cell / dataset field. `DoStyleElementsChanged` now only redraws; with a non-empty `StyleName` the VCL default still applies.
+
 ## [1.9.40] — 2026-11-26
 
 - **Fix** `TCWSDBGrid`: **with `dgRowSelect` dragging the vertical scrollbar thumb no longer scrolls the grid back to the first column.** With the grid scrolled horizontally (e.g. the horizontal bar moved to the right end), dragging the vertical thumb snapped the view to the first data column; the mouse wheel and track paging were fine. The thumb positions the dataset with `RecNo` / `First` / `Last`, which fires a full `DataChanged` (not the `Scroll` that `MoveBy` does): `UpdateRowCount` → `ChangeSize` → `MoveCurrent(..., Show = True)`, and with `goRowSelect` `MoveCurrent` sets `FCurrent.X := FixedCols`, so `ClampInView` physically scrolled the window to column 1. None of these methods is virtual, so `ScrollVToRec` now freezes the inner grid's painting (`WM_SETREDRAW`) for the navigation, restores `LeftCol` and repaints once — the first column is never shown, no flicker. `OnTopLeftChanged` is not fired for the transient jump; it fires once after the record has changed.

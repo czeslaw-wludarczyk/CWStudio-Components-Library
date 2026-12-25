@@ -8,7 +8,7 @@
 
 **[Strona internetowa / Website](https://czeslaw-wludarczyk.github.io/)**
 
-[![Version: 1.9.40](https://img.shields.io/badge/version-1.9.40-blue.svg)](CHANGELOG.md)
+[![Version: 1.9.41](https://img.shields.io/badge/version-1.9.41-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
 [![Platform: VCL](https://img.shields.io/badge/platform-VCL%20%7C%20Delphi-red.svg)](#-wymagania-systemowe)
 [![Windows 11](https://img.shields.io/badge/style-Windows%2011%20%7C%20WinUI%203-0078D4.svg)](#-wymagania-systemowe)
@@ -304,7 +304,14 @@ Używając tych komponentów, proszę o umieszczenie odpowiedniej informacji w s
 
 ## 🗓️ Co nowego
 
-**Najnowsza wersja — 1.9.40:**
+**Najnowsza wersja — 1.9.41:**
+
+- **Poprawka** **właściwości kolorów działają także przy włączonych stylach VCL — kontrolki publikują `StyleElements` i przekazują je do wewnętrznej kontrolki.** Dotąd przy aktywnym stylu wewnętrzna etykieta, pole edycji, memo lub siatka brały kolory ze stylu, a ustawienia kontrolki CWS były ignorowane. Domyślny wygląd się nie zmienia. Aby użyć własnych kolorów:
+  - `TCWSCheckBox`, `TCWSRadioButton`, `TCWSSwitch`, `TCWSButton`, `TCWSMenuButton`, `TCWSStoreButton` — wyłącz `seFont` (tekst);
+  - `TCWSEdit`, `TCWSEditMask`, `TCWSMemo`, `TCWSComboBox`, `TCWSDatePicker` oraz edytor w komórce `TCWSStringGrid` / `TCWSDBGrid` — wyłącz `seFont` (tekst) lub `seClient` (tło i tekst).
+- **Zmiana** **zmiana `StyleElements` w czasie działania programu nie tworzy okna od nowa** w polach edycji, memo i siatkach, więc fokus, zaznaczenie i niedokończona edycja komórki zostają zachowane.
+
+**Wersja 1.9.40:**
 
 - **Poprawka** `TCWSDBGrid`: **przy `dgRowSelect` przeciąganie pionowego paska przewijania nie cofa już widoku do pierwszej kolumny.** Gdy grid był przewinięty w poziomie (np. poziomy pasek przesunięty na koniec w prawo), przeciąganie suwaka pionowego przeskakiwało do 1. kolumny — kółko myszy działało poprawnie. Teraz pozycja pozioma zostaje zachowana, bez migania.
 - **Poprawka** `TCWSDBGrid`: **paski przewijania nie znikają już po ukryciu formularza i powrocie do niego.** Gdy formularz osadzony w panelu był ukrywany (z odpięciem `Parent` i datasetu), a potem pokazywany ponownie, grid po wczytaniu danych nie pokazywał pionowego (ani poziomego) paska przewijania.
@@ -640,7 +647,14 @@ When using these components, please include appropriate attribution in your appl
 
 ## 🗓️ What's new
 
-**Latest release — 1.9.40:**
+**Latest release — 1.9.41:**
+
+- **Fixed** **the color properties also work with VCL styles — the controls publish `StyleElements` and pass it on to the inner control.** Until now, with a style active, the inner label, edit, memo or grid took its colors from the style and the settings of the CWS control were ignored. The default look is unchanged. To use your own colors:
+  - `TCWSCheckBox`, `TCWSRadioButton`, `TCWSSwitch`, `TCWSButton`, `TCWSMenuButton`, `TCWSStoreButton` — turn off `seFont` (text);
+  - `TCWSEdit`, `TCWSEditMask`, `TCWSMemo`, `TCWSComboBox`, `TCWSDatePicker` and the in-place editor of `TCWSStringGrid` / `TCWSDBGrid` — turn off `seFont` (text) or `seClient` (background and text).
+- **Changed** **changing `StyleElements` at run time does not recreate the window** of the edits, memo and grids, so the focus, the selection and an unfinished cell edit are kept.
+
+**Release 1.9.40:**
 
 - **Fixed** `TCWSDBGrid`: **with `dgRowSelect` dragging the vertical scrollbar thumb no longer scrolls the view back to the first column.** With the grid scrolled horizontally (e.g. the horizontal bar at the right end), dragging the vertical thumb jumped to column 1 — the mouse wheel was fine. The horizontal position is now kept, without flicker.
 - **Fixed** `TCWSDBGrid`: **the scrollbars no longer disappear after leaving the form and coming back.** When a form hosted in a panel was hidden (with its `Parent` and dataset detached) and shown again, the grid did not show its vertical (or horizontal) scrollbar once the data was loaded.

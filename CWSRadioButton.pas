@@ -117,6 +117,7 @@ type
     procedure Resize; override;
     procedure Loaded; override;
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
+    procedure SetStyleElements(const Value: TStyleElements); override;
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
     procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
     procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
@@ -156,6 +157,7 @@ type
     property Enabled;
     property Font;
     property ParentFont;
+    property StyleElements;
     property ParentShowHint;
     property ShowHint;
     property Hint;
@@ -517,6 +519,15 @@ begin
     AdjustSize;
   Recalc;
   UpdateColors;
+end;
+
+procedure TCWSRadioButton.SetStyleElements(const Value: TStyleElements);
+begin
+  inherited;
+  { The caption label has its own StyleElements. Without forwarding them a
+    VCL style keeps painting the text with its own colour (seFont). }
+  if Assigned(FLabelCaption) then
+    FLabelCaption.StyleElements := Value;
 end;
 
 procedure TCWSRadioButton.WMGetDlgCode(var Message: TWMGetDlgCode);

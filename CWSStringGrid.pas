@@ -58,6 +58,7 @@ type
   private
     FOwner: TCWSStringGrid;
   protected
+    procedure DoStyleElementsChanged; override;
     procedure DrawCell(ACol, ARow: Longint; ARect: TRect;
       AState: TGridDrawState); override;
     procedure Paint; override;
@@ -320,6 +321,8 @@ type
     procedure WMPaint(var Msg: TWMPaint); message WM_PAINT;
     procedure WMSetFocus(var Msg: TWMSetFocus); message WM_SETFOCUS;
   protected
+    procedure SetStyleElements(const Value: TStyleElements); override;
+    procedure DoStyleElementsChanged; override;
     procedure Paint; override;
     procedure Resize; override;
     procedure CreateWnd; override;
@@ -447,6 +450,7 @@ type
     property Enabled;
     property Font;
     property ParentFont;
+    property StyleElements;
     property ParentShowHint;
     property PopupMenu;
     property ShowHint;
@@ -503,6 +507,7 @@ type
     next mouse-over. Pulling the colors on show + on demand fixes that. }
   TCWSGridInplaceEdit = class(TInplaceEdit)
   protected
+    procedure DoStyleElementsChanged; override;
     procedure CMShowingChanged(var Message: TMessage); message CM_SHOWINGCHANGED;
     procedure WMWindowPosChanging(var Message: TWMWindowPosChanging);
       message WM_WINDOWPOSCHANGING;
@@ -511,6 +516,18 @@ type
   end;
 
 { TCWSGridInplaceEdit }
+
+procedure TCWSGridInplaceEdit.DoStyleElementsChanged;
+begin
+  { Style colours are read on every paint, so repainting is enough. The default
+    creates a new window instead, which drops focus, selection and the
+    in-place editor. }
+  if (StyleName = '') and HandleAllocated then
+    RedrawWindow(Handle, nil, 0,
+      RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN)
+  else
+    inherited;
+end;
 
 procedure TCWSGridInplaceEdit.RefreshColors;
 var
@@ -568,6 +585,18 @@ begin
 end;
 
 { TCWSInternalGrid }
+
+procedure TCWSInternalGrid.DoStyleElementsChanged;
+begin
+  { Style colours are read on every paint, so repainting is enough. The default
+    creates a new window instead, which drops focus, selection and the
+    in-place editor. }
+  if (StyleName = '') and HandleAllocated then
+    RedrawWindow(Handle, nil, 0,
+      RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN)
+  else
+    inherited;
+end;
 
 function TCWSInternalGrid.CreateEditor: TInplaceEdit;
 begin
@@ -822,6 +851,18 @@ end;
 
 { TCWSStringGrid }
 
+procedure TCWSStringGrid.DoStyleElementsChanged;
+begin
+  { Style colours are read on every paint, so repainting is enough. The default
+    creates a new window instead, which drops focus, selection and the
+    in-place editor. }
+  if (StyleName = '') and HandleAllocated then
+    RedrawWindow(Handle, nil, 0,
+      RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN)
+  else
+    inherited;
+end;
+
 constructor TCWSStringGrid.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
@@ -890,6 +931,22 @@ begin
     FRepeatTimer.Enabled := False;
   FBuffer.Free;
   inherited;
+end;
+
+procedure TCWSStringGrid.SetStyleElements(const Value: TStyleElements);
+begin
+  inherited;
+  { The inner grid has its own StyleElements. Without forwarding them a VCL
+    style keeps painting it with its own text (seFont) and background
+    (seClient) colours. }
+  if Assigned(FGrid) then
+  begin
+    FGrid.StyleElements := Value;
+    { Vcl.Grids copies the grid's StyleElements to the in-place editor only
+      when it moves to another cell, so an existing editor is set here. }
+    if FGrid.InplaceEditor <> nil then
+      FGrid.InplaceEditor.StyleElements := Value;
+  end;
 end;
 
 { *** Scaling *** }

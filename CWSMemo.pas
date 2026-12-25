@@ -41,6 +41,7 @@ type
     FOwner: TCWSMemo;
     procedure NewWindowProc(var Message: TMessage);
   protected
+    procedure DoStyleElementsChanged; override;
     procedure WMEraseBkgnd(var Msg: TWMEraseBkgnd); message WM_ERASEBKGND;
     procedure WMNCPaint(var Msg: TMessage); message WM_NCPAINT;
     { Right-click inside the inner memo must show the owner's PopupMenu
@@ -238,6 +239,8 @@ type
       pointer crosses the border. }
     procedure WMSetCursor(var Msg: TWMSetCursor); message WM_SETCURSOR;
   protected
+    procedure SetStyleElements(const Value: TStyleElements); override;
+    procedure DoStyleElementsChanged; override;
     procedure Paint; override;
     procedure Resize; override;
     procedure CreateWnd; override;
@@ -325,6 +328,7 @@ type
     property Anchors;
     property Font;
     property ParentFont;
+    property StyleElements;
     property Enabled;
     property TabOrder;
     property TabStop;
@@ -354,6 +358,18 @@ type
   TControlAccess = class(TControl);
 
 { TCWSInternalMemo }
+
+procedure TCWSInternalMemo.DoStyleElementsChanged;
+begin
+  { Style colours are read on every paint, so repainting is enough. The default
+    creates a new window instead, which drops focus, selection and the
+    in-place editor. }
+  if (StyleName = '') and HandleAllocated then
+    RedrawWindow(Handle, nil, 0,
+      RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN)
+  else
+    inherited;
+end;
 
 constructor TCWSInternalMemo.Create(AOwner: TComponent);
 begin
@@ -560,6 +576,18 @@ end;
 
 { TCWSMemo }
 
+procedure TCWSMemo.DoStyleElementsChanged;
+begin
+  { Style colours are read on every paint, so repainting is enough. The default
+    creates a new window instead, which drops focus, selection and the
+    in-place editor. }
+  if (StyleName = '') and HandleAllocated then
+    RedrawWindow(Handle, nil, 0,
+      RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN)
+  else
+    inherited;
+end;
+
 constructor TCWSMemo.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
@@ -613,6 +641,16 @@ begin
     FRepeatTimer.Enabled := False;
   FBuffer.Free;
   inherited;
+end;
+
+procedure TCWSMemo.SetStyleElements(const Value: TStyleElements);
+begin
+  inherited;
+  { The inner memo has its own StyleElements. Without forwarding them a VCL
+    style keeps painting it with its own text (seFont) and background
+    (seClient) colours. }
+  if Assigned(FMemo) then
+    FMemo.StyleElements := Value;
 end;
 
 { *** Properties *** }
