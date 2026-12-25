@@ -1,8 +1,8 @@
 {
-  "Id": "CWStudio-Components-Library-1.9.43",
+  "Id": "CWStudio-Components-Library-1.9.44",
   "PackageId": "CWStudio-Components-Library",
   "Name": "CWStudio Components",
-  "Version": "1.9.43",
+  "Version": "1.9.44",
   "Description": "CWStudio Components Library - a set of Fluent-style VCL controls for Delphi: buttons, edits, combo boxes, date pickers, grids, list boxes, scroll boxes, panels, switches, progress indicators, popup and system menus, plus a Fluent color engine and interactive user themes.",
   "Vendor": "Czeslaw Wludarczyk (CWStudio)",
   "VendorUrl": "https:\/\/github.com\/czeslaw-wludarczyk",
@@ -10,8 +10,8 @@
   "Image": "CWStudioComponents.png",
   "LicenseName": "MIT License",
   "License": "LICENSE.txt",
-  "Url": "CWStudioComponents-1.9.43.zip",
-  "Modified": "2026-12-25 21:12:39",
+  "Url": "CWStudioComponents-1.9.44.zip",
+  "Modified": "2026-12-25 21:27:00",
   "RequireElevation": "0",
   "AllUsers": "0",
   "Actions": [

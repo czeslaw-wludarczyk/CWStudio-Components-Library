@@ -50,7 +50,7 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Classes, System.Types,
   System.Math, System.Generics.Collections, Vcl.Graphics, Vcl.Controls, Vcl.StdCtrls,
-  Vcl.ExtCtrls;
+  Vcl.ExtCtrls, Vcl.Themes;
 
 type
   { smBox   — shadow of the control's rounded rectangle (CSS box-shadow);
@@ -576,6 +576,37 @@ end;
 type
   TLabelAccess = class(TCustomLabel);
 
+{ True if the label is drawn the classic disabled way: embossed, in clBtnShadow
+  with a clBtnHighlight copy one pixel lower and to the right. }
+function IsLabelEmbossed(ALabel: TCustomLabel): Boolean;
+begin
+  Result := not ALabel.Enabled and not TLabelAccess(ALabel).IsCustomStyleActive;
+end;
+
+{ The colour the label's text is really painted in. It is not always Font.Color:
+  a VCL style uses its own label colours (unless seFont is off; a disabled label
+  gets the style's colour even then), and without a style a disabled label is
+  embossed. }
+function LabelTextColor(ALabel: TCustomLabel): TColorRef;
+const
+  States: array[Boolean] of TThemedTextLabel = (ttlTextLabelDisabled, ttlTextLabelNormal);
+var
+  Style: TCustomStyleServices;
+  StyleColor: TColor;
+begin
+  if IsLabelEmbossed(ALabel) then
+    Exit(ColorToRGB(clBtnShadow));
+  if TLabelAccess(ALabel).IsCustomStyleActive and
+    ((seFont in ALabel.StyleElements) or not ALabel.Enabled) then
+  begin
+    Style := StyleServices(ALabel);
+    if Style.GetElementColor(Style.GetElementDetails(States[ALabel.Enabled]),
+      ecTextColor, StyleColor) and (StyleColor <> clNone) then
+      Exit(ColorToRGB(StyleColor));
+  end;
+  Result := ColorToRGB(TLabelAccess(ALabel).Font.Color);
+end;
+
 { An opaque label (Transparent = False, the TLabel default) fills its whole
   rectangle with Color before drawing the text, so rendering it on black and on
   white sees nothing but an opaque box — the shadow came out as a rectangle
@@ -587,27 +618,20 @@ type
 function CaptureOpaqueLabelMask(ALabel: TCustomLabel): TAlphaMask;
 var
   Bmp: TBitmap;
-  X, Y, BR, BG, BB, DR, DG, DB, Dot, Len2: Integer;
-  Back, Text: TColorRef;
-  P: PRGBQuad;
-  Dest: PByte;
-begin
-  Result.SetSize(ALabel.Width, ALabel.Height);
-  if Result.IsEmpty then
-    Exit;
-  Back := ColorToRGB(TLabelAccess(ALabel).Color);
-  Text := ColorToRGB(TLabelAccess(ALabel).Font.Color);
-  BR := GetRValue(Back); BG := GetGValue(Back); BB := GetBValue(Back);
-  DR := GetRValue(Text) - BR; DG := GetGValue(Text) - BG; DB := GetBValue(Text) - BB;
-  Len2 := DR * DR + DG * DG + DB * DB;
-  if Len2 = 0 then
-    Exit;                          { text in the background colour — nothing to shade }
-  Bmp := TBitmap.Create;
-  try
-    Bmp.PixelFormat := pf32bit;
-    Bmp.SetSize(Result.Width, Result.Height);
-    ALabel.Perform(WM_PAINT, WPARAM(Bmp.Canvas.Handle), 0);
-    GdiFlush;
+  Back: TColorRef;
+
+  { raises the mask to the coverage by text of colour AText }
+  procedure AddCoverage(AText: TColorRef);
+  var
+    X, Y, BR, BG, BB, DR, DG, DB, Dot, Len2: Integer;
+    P: PRGBQuad;
+    Dest: PByte;
+  begin
+    BR := GetRValue(Back); BG := GetGValue(Back); BB := GetBValue(Back);
+    DR := GetRValue(AText) - BR; DG := GetGValue(AText) - BG; DB := GetBValue(AText) - BB;
+    Len2 := DR * DR + DG * DG + DB * DB;
+    if Len2 = 0 then
+      Exit;                        { text in the background colour — nothing to shade }
     Dest := @Result.Data[0];
     for Y := 0 to Result.Height - 1 do
     begin
@@ -615,11 +639,27 @@ begin
       for X := 0 to Result.Width - 1 do
       begin
         Dot := (P.rgbRed - BR) * DR + (P.rgbGreen - BG) * DG + (P.rgbBlue - BB) * DB;
-        Dest^ := EnsureRange(MulDiv(Dot, 255, Len2), 0, 255);
+        Dest^ := Max(Dest^, EnsureRange(MulDiv(Dot, 255, Len2), 0, 255));
         Inc(P);
         Inc(Dest);
       end;
     end;
+  end;
+
+begin
+  Result.SetSize(ALabel.Width, ALabel.Height);
+  if Result.IsEmpty then
+    Exit;
+  Back := ColorToRGB(TLabelAccess(ALabel).Color);
+  Bmp := TBitmap.Create;
+  try
+    Bmp.PixelFormat := pf32bit;
+    Bmp.SetSize(Result.Width, Result.Height);
+    ALabel.Perform(WM_PAINT, WPARAM(Bmp.Canvas.Handle), 0);
+    GdiFlush;
+    AddCoverage(LabelTextColor(ALabel));
+    if IsLabelEmbossed(ALabel) then
+      AddCoverage(ColorToRGB(clBtnHighlight));
   finally
     Bmp.Free;
   end;
@@ -891,8 +931,8 @@ end;
   a shadow lying UNDER it would be covered wherever it falls inside the label —
   which for a text shadow is almost everywhere. In smShape at run time the
   shadow therefore goes ABOVE such a label and paints the label area itself:
-  label background, then the shadow, then the text again (from the captured
-  coverage and Font.Color). At design time it stays below, so the label can
+  label background, then the shadow, then the text again (as the label paints
+  it). At design time it stays below, so the label can
   still be selected with the mouse. }
 function TCWSShadow.UsesLabelOverlay: Boolean;
 begin
@@ -900,25 +940,26 @@ begin
     (FControl is TCustomLabel) and not TLabelAccess(FControl).Transparent;
 end;
 
-{ Composes the label area from the label's flat background, the shadow layer
-  under it and the text coverage (FSourceMask) in Font.Color — opaque, so it is
-  simply blitted over the label. The text keeps its greyscale antialiasing; the
-  label's own ClearType rendering is what gets covered. }
+{ Composes the label area — opaque, so it is simply blitted over the label. The
+  label is rendered as it paints itself, and where its text (FSourceMask) does
+  not cover it, the flat background is replaced by background + shadow. The text
+  colours are therefore the label's own, whatever style or state it has. The
+  layer may be shifted off the label (Distance larger than the blur) — there is
+  no shadow in the part it does not reach. }
 procedure TCWSShadow.BuildLabelOverlay;
 var
   W, H, OX, OY, X, Y, SA, A: Integer;
-  Back, Text: TColorRef;
+  Back: TColorRef;
   Dst, Src: PRGBQuad;
   Cov: PByte;
 
-  function Mix(ABack, AShadow, AText, AShadowAlpha, ACoverage: Integer): Byte; inline;
+  function Shade(APainted, ABack, AShadow: Integer): Byte;
   var
     Base: Integer;
   begin
-    { shadow over the flat label background (the shadow is premultiplied), then
-      the text over that }
-    Base := (ABack * (255 - AShadowAlpha) + 127) div 255 + AShadow;
-    Result := (Base * (255 - ACoverage) + AText * ACoverage + 127) div 255;
+    { shadow over the flat label background (the shadow is premultiplied) }
+    Base := (ABack * (255 - SA) + 127) div 255 + AShadow;
+    Result := EnsureRange(APainted + MulDiv(Base - ABack, 255 - A, 255), 0, 255);
   end;
 
 begin
@@ -929,28 +970,31 @@ begin
     Exit;
   OX := FControl.Left - Left;
   OY := FControl.Top - Top;
-  if (OX < 0) or (OY < 0) or (OX + W > FLayer.Width) or (OY + H > FLayer.Height) then
-    Exit;
   Back := ColorToRGB(TLabelAccess(FControl).Color);
-  Text := ColorToRGB(TLabelAccess(FControl).Font.Color);
   FOverlay.PixelFormat := pf32bit;
   FOverlay.SetSize(W, H);
+  FControl.Perform(WM_PAINT, WPARAM(FOverlay.Canvas.Handle), 0);
+  GdiFlush;
   Cov := @FSourceMask[0];
   for Y := 0 to H - 1 do
   begin
     Dst := FOverlay.ScanLine[Y];
-    Src := FLayer.ScanLine[OY + Y];
-    Inc(Src, OX);
+    Src := nil;
+    if (OY + Y >= 0) and (OY + Y < FLayer.Height) then
+      Src := FLayer.ScanLine[OY + Y];
     for X := 0 to W - 1 do
     begin
-      SA := Src.rgbReserved;
-      A := Cov^;
-      Dst.rgbRed := Mix(GetRValue(Back), Src.rgbRed, GetRValue(Text), SA, A);
-      Dst.rgbGreen := Mix(GetGValue(Back), Src.rgbGreen, GetGValue(Text), SA, A);
-      Dst.rgbBlue := Mix(GetBValue(Back), Src.rgbBlue, GetBValue(Text), SA, A);
+      if (Src <> nil) and (OX + X >= 0) and (OX + X < FLayer.Width) then
+        with PRGBQuad(PByte(Src) + (OX + X) * SizeOf(TRGBQuad))^ do
+        begin
+          SA := rgbReserved;
+          A := Cov^;
+          Dst.rgbRed := Shade(Dst.rgbRed, GetRValue(Back), rgbRed);
+          Dst.rgbGreen := Shade(Dst.rgbGreen, GetGValue(Back), rgbGreen);
+          Dst.rgbBlue := Shade(Dst.rgbBlue, GetBValue(Back), rgbBlue);
+        end;
       Dst.rgbReserved := 255;
       Inc(Dst);
-      Inc(Src);
       Inc(Cov);
     end;
   end;
@@ -1447,7 +1491,13 @@ begin
   if FLayerValid and (Source.Width = FSourceWidth) and (Source.Height = FSourceHeight) and
     ((Length(Source.Data) = 0) or
      CompareMem(@Source.Data[0], @FSourceMask[0], Length(Source.Data))) then
+  begin
+    { same shape, but the label's colours may have changed }
+    FOverlayValid := False;
+    if UsesLabelOverlay then
+      BuildLabelOverlay;
     Exit;
+  end;
   FSourceMask := Source.Data;
   FSourceWidth := Source.Width;
   FSourceHeight := Source.Height;

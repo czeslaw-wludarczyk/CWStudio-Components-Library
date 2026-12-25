@@ -8,7 +8,7 @@
 
 **[Strona internetowa / Website](https://czeslaw-wludarczyk.github.io/)**
 
-[![Version: 1.9.43](https://img.shields.io/badge/version-1.9.43-blue.svg)](CHANGELOG.md)
+[![Version: 1.9.44](https://img.shields.io/badge/version-1.9.44-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
 [![Platform: VCL](https://img.shields.io/badge/platform-VCL%20%7C%20Delphi-red.svg)](#-wymagania-systemowe)
 [![Windows 11](https://img.shields.io/badge/style-Windows%2011%20%7C%20WinUI%203-0078D4.svg)](#-wymagania-systemowe)
@@ -304,7 +304,13 @@ Używając tych komponentów, proszę o umieszczenie odpowiedniej informacji w s
 
 ## 🗓️ Co nowego
 
-**Najnowsza wersja — 1.9.43:**
+**Najnowsza wersja — 1.9.44:**
+
+- **Poprawka** `TCWSShadow` (`smShape`): **cień nieprzezroczystej etykiety `TLabel` (`Transparent = False`) działa także ze stylami VCL i przy wyłączonej etykiecie.** Dotąd znikał lub był niepełny, gdy tekst nie był malowany w `Font.Color`.
+- **Poprawka** `TCWSShadow` (`smShape`): **cień `TLabel` nie zasłania już liter, gdy `Distance` jest większe niż zasięg rozmycia.**
+- **Zmiana** `TCWSShadow` (`smShape`): tekst nieprzezroczystej etykiety `TLabel` z cieniem zachowuje wygładzanie ClearType.
+
+**Wersja 1.9.43:**
 
 - **Poprawka** `TCWSComboBox` (`csDropDown`), `TCWSDatePicker`: **`DisabledTextColor` działa także na tekst.** Dotąd tekst wyłączonej kontrolki był zawsze w systemowej szarości. Domyślny kolor (`$A0A0A0`) jest od niej jaśniejszy, więc wygląd wyłączonych kontrolek nieco się zmieni.
 - **Poprawka** `TCWSComboBox`: **tekst jest wyszarzony także wtedy, gdy kontrolkę wyłączono przed nadaniem `Parent` lub przed zmianą `Style` na `csDropDown`.**
@@ -656,7 +662,13 @@ When using these components, please include appropriate attribution in your appl
 
 ## 🗓️ What's new
 
-**Latest release — 1.9.43:**
+**Latest release — 1.9.44:**
+
+- **Fixed** `TCWSShadow` (`smShape`): **the shadow of an opaque `TLabel` (`Transparent = False`) also works with VCL styles and for a disabled label.** Until now it was missing or incomplete when the text was not painted in `Font.Color`.
+- **Fixed** `TCWSShadow` (`smShape`): **the shadow of a `TLabel` no longer covers its letters when `Distance` is larger than the reach of the blur.**
+- **Changed** `TCWSShadow` (`smShape`): the text of an opaque `TLabel` with a shadow keeps its ClearType smoothing.
+
+**Release 1.9.43:**
 
 - **Fixed** `TCWSComboBox` (`csDropDown`), `TCWSDatePicker`: **`DisabledTextColor` is applied to the text as well.** Until now the text of a disabled control was always drawn in the system gray. The default color (`$A0A0A0`) is lighter, so disabled controls look slightly different.
 - **Fixed** `TCWSComboBox`: **the text is grayed also when the control was disabled before `Parent` was set or before `Style` was switched to `csDropDown`.**

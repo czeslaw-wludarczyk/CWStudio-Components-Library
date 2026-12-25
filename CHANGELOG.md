@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ---
 
+## [1.9.44] — 2026-12-25
+
+- **Fix** `TCWSShadow` (`smShape`): **the shadow of an opaque `TLabel` (`Transparent = False`) is drawn with VCL styles and for a disabled label.** The shape of the text was derived from `Font.Color`, but a VCL style paints labels in its own color (unless `seFont` is off), and a disabled label is painted in the style's disabled color or embossed. The shadow was then missing, partly missing or combined with text in the wrong color. The color the label really paints with is used now.
+- **Fix** `TCWSShadow` (`smShape`): **the shadow of an opaque `TLabel` no longer covers its letters when `Distance` is larger than the reach of the blur** (e.g. `Distance = 6` with `Softness = 0` and `Size = 0`).
+- **Changed** `TCWSShadow` (`smShape`): the text of an opaque `TLabel` with a shadow is now the label's own rendering, ClearType included, instead of a greyscale copy.
+
 ## [1.9.43] — 2026-12-25
 
 - **Fix** `TCWSComboBox` (`csDropDown`), `TCWSDatePicker`: **`DisabledTextColor` is applied to the text.** The text of a disabled control was always drawn in the system gray, because Windows paints a disabled `EDIT` in `COLOR_GRAYTEXT` and ignores the text color it is given; the property only affected the arrow / icon and the `csDropDownList` text. The inner edit now paints its text itself while disabled, at the same position as the native control. **The default look changes slightly:** the text of a disabled control uses the default `DisabledTextColor` (`$A0A0A0`), which is lighter than the system gray used so far. With a VCL style active, `seFont` in `StyleElements` still leaves the text to the style.

@@ -1,4 +1,4 @@
-# GetIt package definition — CWStudio Components 1.9.43
+# GetIt package definition — CWStudio Components 1.9.44
 
 This folder contains everything needed to install the library through the
 **Load Local Package** button of the GetIt Package Manager, and to submit the
@@ -12,8 +12,8 @@ library to Embarcadero for publication on the online GetIt catalog.
 | `LICENSE.txt` | EULA text shown before the download; must be accepted by the user |
 | `CWStudioComponents.png` | Package image displayed in the GetIt UI |
 | `SetGetItDate.ps1` | Fixes the date GetIt shows for a local install (see below) |
-| `BuildPackage.ps1` | Creates `CWStudioComponents-1.9.43.zip` (the package payload) |
-| `CWStudioComponents-1.9.43.zip` | Payload; produced by the script, not stored in git |
+| `BuildPackage.ps1` | Creates `CWStudioComponents-1.9.44.zip` (the package payload) |
+| `CWStudioComponents-1.9.44.zip` | Payload; produced by the script, not stored in git |
 
 ## Building the payload
 
@@ -124,11 +124,11 @@ everything else is fetched over https.
 
 What the repository has to provide:
 
-1. **A tag and a release**, e.g. `v1.9.43`.
+1. **A tag and a release**, e.g. `v1.9.44`.
 2. **The payload archive attached to the release** as
    `CWStudioComponents-<version>.zip`, built by `BuildPackage.ps1`. Do not use
    the "Source code (zip)" asset GitHub generates automatically: it wraps
-   everything in a `CWStudioComponents-1.9.43/` top-level folder, which breaks
+   everything in a `CWStudioComponents-1.9.44/` top-level folder, which breaks
    every relative path used by the actions.
 3. **`GetIt/LICENSE.txt` and `GetIt/CWStudioComponents.png` committed to the
    tag**, so the raw.githubusercontent.com URLs resolve. Always reference the
@@ -140,8 +140,8 @@ What the repository has to provide:
 The release is created manually with the GitHub CLI:
 
 ```powershell
-git tag v1.9.43; git push origin v1.9.43
-gh release create v1.9.43 .\CWStudioComponents-1.9.43.zip .\CWStudioComponents-github.json --title "CWStudio Components 1.9.43"
+git tag v1.9.44; git push origin v1.9.44
+gh release create v1.9.44 .\CWStudioComponents-1.9.44.zip .\CWStudioComponents-github.json --title "CWStudio Components 1.9.44"
 ```
 
 Per release, the three URLs inside the JSON have to be bumped to the new tag.
@@ -151,11 +151,11 @@ Per release, the three URLs inside the JSON have to be bumped to the new tag.
 GetIt unpacks the payload into
 `<Documents>\Embarcadero\Studio\37.0\CatalogRepository\<PackageId>\<Version>`
 (`$(BDSCatalogRepository)\<PackageId>\<Version>`). With `"Id":
-"CWStudio-Components-Library-1.9.43"`, `"PackageId": "CWStudio-Components-Library"` and
-`"Version": "1.9.43"` this gives `CWStudio-Components-Library\1.9.43\`. The library and browsing paths
+"CWStudio-Components-Library-1.9.44"`, `"PackageId": "CWStudio-Components-Library"` and
+`"Version": "1.9.44"` this gives `CWStudio-Components-Library\1.9.44\`. The library and browsing paths
 added by the actions resolve to
-`$(BDSCatalogRepository)\CWStudio-Components-Library\1.9.43\Win32\Release\` (and
-`Win64\Release\`) and `$(BDSCatalogRepository)\CWStudio-Components-Library\1.9.43\.\`.
+`$(BDSCatalogRepository)\CWStudio-Components-Library\1.9.44\Win32\Release\` (and
+`Win64\Release\`) and `$(BDSCatalogRepository)\CWStudio-Components-Library\1.9.44\.\`.
 
 `Id` changes with every release (`<PackageId>-<Version>`), `PackageId` must stay
 stable — GetIt uses it as the registry key and folder name, to recognize an
