@@ -46,10 +46,17 @@
 
     { TMaskEdit with WM_ERASEBKGND suppressed — background consistent with CWSDatePicker }
     TCWSBufferedMaskEdit = class(TMaskEdit)
+    private
+      FDisabledTextColor: TColor;
+      procedure SetDisabledTextColor(const Value: TColor);
     protected
       procedure DoStyleElementsChanged; override;
       procedure WMEraseBkgnd(var Msg: TWMEraseBkgnd); message WM_ERASEBKGND;
+      procedure WndProc(var Message: TMessage); override;
     public
+      constructor Create(AOwner: TComponent); override;
+      { Text color while disabled. clNone (default) = drawn by Windows. }
+      property DisabledTextColor: TColor read FDisabledTextColor write SetDisabledTextColor;
       function GetCleanText: string;
     end;
 
@@ -684,6 +691,38 @@
   end;
 
   { TCWSBufferedMaskEdit }
+
+  constructor TCWSBufferedMaskEdit.Create(AOwner: TComponent);
+  begin
+    inherited Create(AOwner);
+    FDisabledTextColor := clNone;
+  end;
+
+  procedure TCWSBufferedMaskEdit.SetDisabledTextColor(const Value: TColor);
+  begin
+    if FDisabledTextColor = Value then
+      Exit;
+    FDisabledTextColor := Value;
+    if HandleAllocated and not IsWindowEnabled(Handle) then
+      Invalidate;
+  end;
+
+  procedure TCWSBufferedMaskEdit.WndProc(var Message: TMessage);
+  begin
+    if CWSPaintDisabledEdit(Self, FDisabledTextColor, Message) then
+      Exit;
+    inherited WndProc(Message);
+    { The EDIT control also draws outside WM_PAINT. Repaint right after such a
+      message, so its gray text does not stay on the screen. }
+    case Message.Msg of
+      WM_SETTEXT, WM_ENABLE, EM_SETSEL, EM_REPLACESEL:
+        if CWSUsesDisabledTextColor(Self, FDisabledTextColor) then
+        begin
+          InvalidateRect(Handle, nil, False);
+          UpdateWindow(Handle);
+        end;
+    end;
+  end;
 
   procedure TCWSBufferedMaskEdit.DoStyleElementsChanged;
   begin
@@ -2585,6 +2624,8 @@
       FInternalEdit.Font.Color := FTextColor
     else
       FInternalEdit.Font.Color := FDisabledTextColor;
+    { Font.Color alone is not enough: Windows ignores it in a disabled edit. }
+    FInternalEdit.DisabledTextColor := FDisabledTextColor;
     // Force the inner edit to repaint so a focused control adopts the new
     // theme colors immediately, without waiting for a mouse-over.
     if FInternalEdit.HandleAllocated then

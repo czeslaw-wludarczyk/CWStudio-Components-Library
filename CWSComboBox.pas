@@ -1960,6 +1960,9 @@ begin
   FEditWndProc := FInternalEdit.WindowProc;
   FInternalEdit.WindowProc := EditSubclassProc;
   SyncEditProperties;
+  { The combo box may already be disabled when the edit is created. }
+  FInternalEdit.Enabled := Enabled;
+  SyncEditAppearance;
   UpdateEditPosition;
 end;
 
@@ -2019,6 +2022,8 @@ begin
     FInternalEdit.Font.Color := FTextColor
   else
     FInternalEdit.Font.Color := FDisabledTextColor;
+  { Font.Color alone is not enough: Windows ignores it in a disabled edit. }
+  FInternalEdit.DisabledTextColor := FDisabledTextColor;
   // Force the inner edit to repaint so a focused control adopts the new
   // theme colors immediately, without waiting for a mouse-over.
   if FInternalEdit.HandleAllocated then

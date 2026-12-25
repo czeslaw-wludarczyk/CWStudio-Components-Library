@@ -45,6 +45,8 @@ type
     FSelectionTextColor: TColor;
     FUseCustomSelection: Boolean;
     FInnerLeftMargin: Integer;
+    FDisabledTextColor: TColor;
+    procedure SetDisabledTextColor(const Value: TColor);
     procedure PaintCustomSelection;
     procedure ApplyInnerMargins;
     { Password mode is painted by us, not by the EDIT control. Windows draws
@@ -68,6 +70,10 @@ type
     procedure WMSize(var Msg: TWMSize); message WM_SIZE;
     procedure CMFontChanged(var Msg: TMessage); message CM_FONTCHANGED;
     procedure WndProc(var Message: TMessage); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    { Text color while disabled. clNone (default) = drawn by Windows. }
+    property DisabledTextColor: TColor read FDisabledTextColor write SetDisabledTextColor;
   end;
 
   TCWSEdit = class(TCustomControl)
@@ -312,6 +318,17 @@ type
     property Visible;
   end;
 
+{ Windows draws the text of a disabled EDIT in COLOR_GRAYTEXT and ignores the
+  text color it is given, so an inner edit with its own disabled text color is
+  painted by us. Shared by the inner edits of TCWSComboBox and TCWSDatePicker. }
+
+{ True if AEdit is disabled and its text has to be painted in AColor
+  (clNone = leave it to Windows). }
+function CWSUsesDisabledTextColor(AEdit: TCustomEdit; AColor: TColor): Boolean;
+{ Call from WndProc, before inherited, for WM_PAINT. True = message handled. }
+function CWSPaintDisabledEdit(AEdit: TCustomEdit; AColor: TColor;
+  var Message: TMessage): Boolean;
+
 implementation
 
 type
@@ -373,7 +390,133 @@ begin
     Result := (AreaHeight - TextHeight) div 2;
 end;
 
+  { Uniscribe - the RTL has no unit for it }
+
+const
+  usp10 = 'usp10.dll';
+  SSA_FALLBACK = $00000020;
+  SSA_GLYPHS   = $00000080;
+  SSA_LINK     = $00001000;
+
+function ScriptStringAnalyse(DC: HDC; Str: Pointer; StrLen, GlyphLen,
+  Charset: Integer; Flags: DWORD; ReqWidth: Integer; Control, State, Dx,
+  TabDef, InClass: Pointer; out Analysis: Pointer): HRESULT; stdcall;
+  external usp10;
+function ScriptStringOut(Analysis: Pointer; X, Y: Integer; Options: UINT;
+  Rect: PRect; MinSel, MaxSel: Integer; Disabled: BOOL): HRESULT; stdcall;
+  external usp10;
+function ScriptStringFree(var Analysis: Pointer): HRESULT; stdcall;
+  external usp10;
+
+function CWSUsesDisabledTextColor(AEdit: TCustomEdit; AColor: TColor): Boolean;
+begin
+  // Empty text keeps the native path (TextHint). So does right-to-left
+  // reading, and a VCL style that is to decide about the text (seFont).
+  Result := (AColor <> clNone) and AEdit.HandleAllocated
+    and not IsWindowEnabled(AEdit.Handle)
+    and (GetWindowTextLength(AEdit.Handle) > 0)
+    and not AEdit.UseRightToLeftReading
+    and not ((seFont in AEdit.StyleElements)
+      and TControlAccess(AEdit).IsCustomStyleActive);
+end;
+
+procedure PaintDisabledText(AEdit: TCustomEdit; AColor: TColor; DC: HDC);
+var
+  Wnd: HWND;
+  FmtRect: TRect;
+  BgBrush: HBRUSH;
+  EditFont: HFONT;
+  Pos: LRESULT;
+  S: string;
+  SavedDC: Integer;
+  Analysis: Pointer;
+begin
+  Wnd := AEdit.Handle;
+  SendMessage(Wnd, EM_GETRECT, 0, LPARAM(@FmtRect));
+  SavedDC := SaveDC(DC);
+  try
+    // Background: ask for the brush the way a disabled EDIT does, so Color and
+    // an active VCL style (seClient) work as in the native painting.
+    BgBrush := HBRUSH(SendMessage(GetParent(Wnd), WM_CTLCOLORSTATIC,
+      WPARAM(DC), LPARAM(Wnd)));
+    if BgBrush = 0 then
+      BgBrush := AEdit.Brush.Handle;
+    Winapi.Windows.FillRect(DC, AEdit.ClientRect, BgBrush);
+    IntersectClipRect(DC, FmtRect.Left, FmtRect.Top, FmtRect.Right, FmtRect.Bottom);
+
+    EditFont := SendMessage(Wnd, WM_GETFONT, 0, 0);
+    if EditFont <> 0 then
+      SelectObject(DC, EditFont);
+    SetBkMode(DC, TRANSPARENT);
+    Winapi.Windows.SetTextColor(DC, ColorToRGB(AColor));
+    // Position of the first character: includes alignment, margins and
+    // horizontal scrolling.
+    Pos := SendMessage(Wnd, EM_POSFROMCHAR, 0, 0);
+    // The text of the window, not the Text property: in a TMaskEdit that one
+    // can leave out the mask's literals and blanks.
+    SetLength(S, GetWindowTextLength(Wnd));
+    SetLength(S, GetWindowText(Wnd, PChar(S), Length(S) + 1));
+    if S = '' then
+      Exit;
+    // Uniscribe, as in the EDIT control. TextOut does not kern, so the letters
+    // would move when the control is disabled.
+    Analysis := nil;
+    if Succeeded(ScriptStringAnalyse(DC, PChar(S), Length(S),
+      Length(S) * 3 div 2 + 16, -1, SSA_GLYPHS or SSA_FALLBACK or SSA_LINK,
+      0, nil, nil, nil, nil, nil, Analysis)) then
+    try
+      ScriptStringOut(Analysis, SmallInt(LoWord(Pos)), SmallInt(HiWord(Pos)),
+        0, nil, 0, 0, False);
+    finally
+      ScriptStringFree(Analysis);
+    end
+    else
+      Winapi.Windows.TextOut(DC, SmallInt(LoWord(Pos)), SmallInt(HiWord(Pos)),
+        PChar(S), Length(S));
+  finally
+    RestoreDC(DC, SavedDC);
+  end;
+end;
+
+function CWSPaintDisabledEdit(AEdit: TCustomEdit; AColor: TColor;
+  var Message: TMessage): Boolean;
+var
+  PS: TPaintStruct;
+  DC: HDC;
+begin
+  Result := (Message.Msg = WM_PAINT) and CWSUsesDisabledTextColor(AEdit, AColor);
+  if not Result then
+    Exit;
+  if Message.WParam <> 0 then
+    PaintDisabledText(AEdit, AColor, HDC(Message.WParam))
+  else
+  begin
+    DC := BeginPaint(AEdit.Handle, PS);
+    try
+      PaintDisabledText(AEdit, AColor, DC);
+    finally
+      EndPaint(AEdit.Handle, PS);
+    end;
+  end;
+  Message.Result := 0;
+end;
+
   { TCWSBufferedEdit }
+
+constructor TCWSBufferedEdit.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FDisabledTextColor := clNone;
+end;
+
+procedure TCWSBufferedEdit.SetDisabledTextColor(const Value: TColor);
+begin
+  if FDisabledTextColor = Value then
+    Exit;
+  FDisabledTextColor := Value;
+  if HandleAllocated and not IsWindowEnabled(Handle) then
+    Invalidate;
+end;
 
 procedure TCWSBufferedEdit.DoStyleElementsChanged;
 begin
@@ -544,7 +687,7 @@ begin
   // the mouse or keyboard, focus changes). Repaint synchronously right
   // after such a message, so its baseline-placed glyphs never reach the
   // screen.
-  if IsTextMasked then
+  if IsTextMasked or CWSUsesDisabledTextColor(Self, FDisabledTextColor) then
   begin
     InvalidateRect(Handle, nil, False);
     UpdateWindow(Handle);
@@ -557,6 +700,10 @@ var
   PS: TPaintStruct;
   DC: HDC;
 begin
+  if (Message.Msg = WM_PAINT) and not IsTextMasked and
+    CWSPaintDisabledEdit(Self, FDisabledTextColor, Message) then
+    Exit;
+
   if (Message.Msg = WM_PAINT) and IsTextMasked then
   begin
     if Message.WParam <> 0 then

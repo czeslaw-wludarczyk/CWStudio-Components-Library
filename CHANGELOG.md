@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ---
 
+## [1.9.43] — 2026-12-25
+
+- **Fix** `TCWSComboBox` (`csDropDown`), `TCWSDatePicker`: **`DisabledTextColor` is applied to the text.** The text of a disabled control was always drawn in the system gray, because Windows paints a disabled `EDIT` in `COLOR_GRAYTEXT` and ignores the text color it is given; the property only affected the arrow / icon and the `csDropDownList` text. The inner edit now paints its text itself while disabled, at the same position as the native control. **The default look changes slightly:** the text of a disabled control uses the default `DisabledTextColor` (`$A0A0A0`), which is lighter than the system gray used so far. With a VCL style active, `seFont` in `StyleElements` still leaves the text to the style.
+- **Fix** `TCWSComboBox`: **the inner edit takes over the disabled state when it is created.** With `Enabled = False` set before `Parent`, or `Style` switched to `csDropDown` on a disabled control, the text was drawn as if the control was enabled.
+
 ## [1.9.42] — 2026-12-25
 
 - **Fix** `TCWSStringGrid`, `TCWSDBGrid`: **the in-place editor uses `CellColor` and `CellTextColor`.** The editor opened with the grid's `BackgroundColor` and `Font.Color`, with and without a VCL style, and got the cell colors only after a color property was changed during editing. `TCustomGrid.UpdateEdit` assigns the grid's own `Color` and `Font` to the editor each time it opens on a cell and shows it with `SetWindowPos`, so the `CM_SHOWINGCHANGED` handler that was meant to set the colors did not run. They are now set in `BoundsChanged`, which the VCL calls after every placement of the editor. With a VCL style active, `seFont` / `seClient` in `StyleElements` still decide whether the style's colors are used.

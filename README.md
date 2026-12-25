@@ -8,7 +8,7 @@
 
 **[Strona internetowa / Website](https://czeslaw-wludarczyk.github.io/)**
 
-[![Version: 1.9.42](https://img.shields.io/badge/version-1.9.42-blue.svg)](CHANGELOG.md)
+[![Version: 1.9.43](https://img.shields.io/badge/version-1.9.43-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
 [![Platform: VCL](https://img.shields.io/badge/platform-VCL%20%7C%20Delphi-red.svg)](#-wymagania-systemowe)
 [![Windows 11](https://img.shields.io/badge/style-Windows%2011%20%7C%20WinUI%203-0078D4.svg)](#-wymagania-systemowe)
@@ -304,7 +304,12 @@ Używając tych komponentów, proszę o umieszczenie odpowiedniej informacji w s
 
 ## 🗓️ Co nowego
 
-**Najnowsza wersja — 1.9.42:**
+**Najnowsza wersja — 1.9.43:**
+
+- **Poprawka** `TCWSComboBox` (`csDropDown`), `TCWSDatePicker`: **`DisabledTextColor` działa także na tekst.** Dotąd tekst wyłączonej kontrolki był zawsze w systemowej szarości. Domyślny kolor (`$A0A0A0`) jest od niej jaśniejszy, więc wygląd wyłączonych kontrolek nieco się zmieni.
+- **Poprawka** `TCWSComboBox`: **tekst jest wyszarzony także wtedy, gdy kontrolkę wyłączono przed nadaniem `Parent` lub przed zmianą `Style` na `csDropDown`.**
+
+**Wersja 1.9.42:**
 
 - **Poprawka** `TCWSStringGrid`, `TCWSDBGrid`: **edytor w komórce używa kolorów `CellColor` i `CellTextColor`.** Dotąd otwierał się z kolorami `BackgroundColor` i `Font.Color`, także bez stylu VCL. Zmiana `Font` w trakcie edycji również nie gubi już koloru tekstu komórki.
 
@@ -651,7 +656,12 @@ When using these components, please include appropriate attribution in your appl
 
 ## 🗓️ What's new
 
-**Latest release — 1.9.42:**
+**Latest release — 1.9.43:**
+
+- **Fixed** `TCWSComboBox` (`csDropDown`), `TCWSDatePicker`: **`DisabledTextColor` is applied to the text as well.** Until now the text of a disabled control was always drawn in the system gray. The default color (`$A0A0A0`) is lighter, so disabled controls look slightly different.
+- **Fixed** `TCWSComboBox`: **the text is grayed also when the control was disabled before `Parent` was set or before `Style` was switched to `csDropDown`.**
+
+**Release 1.9.42:**
 
 - **Fixed** `TCWSStringGrid`, `TCWSDBGrid`: **the in-place editor uses `CellColor` and `CellTextColor`.** Until now it opened with `BackgroundColor` and `Font.Color`, also without a VCL style. Changing `Font` during editing no longer loses the cell text color either.
 
