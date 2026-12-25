@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ---
 
+## [1.9.42] — 2026-12-25
+
+- **Fix** `TCWSStringGrid`, `TCWSDBGrid`: **the in-place editor uses `CellColor` and `CellTextColor`.** The editor opened with the grid's `BackgroundColor` and `Font.Color`, with and without a VCL style, and got the cell colors only after a color property was changed during editing. `TCustomGrid.UpdateEdit` assigns the grid's own `Color` and `Font` to the editor each time it opens on a cell and shows it with `SetWindowPos`, so the `CM_SHOWINGCHANGED` handler that was meant to set the colors did not run. They are now set in `BoundsChanged`, which the VCL calls after every placement of the editor. With a VCL style active, `seFont` / `seClient` in `StyleElements` still decide whether the style's colors are used.
+- **Fix** `TCWSStringGrid`, `TCWSDBGrid`: **changing `Font` while a cell is being edited no longer replaces `CellTextColor` in the editor with `Font.Color`.**
+
 ## [1.9.41] — 2026-12-25
 
 - **Fix** **The color properties of the controls work with VCL styles: `StyleElements` is now published and passed on to the inner control.** With a VCL style active, the inner VCL control (a caption label, edit, memo or grid) took its colors from the style, so the color properties of the CWS control had no effect, and there was no way to switch that off. The default look is unchanged; to use your own colors remove elements from `StyleElements` in the Object Inspector or in code, e.g. `CWSCheckBox1.StyleElements := CWSCheckBox1.StyleElements - [seFont]`:

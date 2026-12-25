@@ -66,6 +66,7 @@ type
     procedure CreateParams(var Params: TCreateParams); override;
     procedure CreateWnd; override;
     function CreateEditor: TInplaceEdit; override;
+    procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
     procedure WMEraseBkgnd(var Msg: TWMEraseBkgnd); message WM_ERASEBKGND;
     procedure Click; override;
     procedure DblClick; override;
@@ -508,7 +509,7 @@ type
   TCWSGridInplaceEdit = class(TInplaceEdit)
   protected
     procedure DoStyleElementsChanged; override;
-    procedure CMShowingChanged(var Message: TMessage); message CM_SHOWINGCHANGED;
+    procedure BoundsChanged; override;
     procedure WMWindowPosChanging(var Message: TWMWindowPosChanging);
       message WM_WINDOWPOSCHANGING;
   public
@@ -538,17 +539,24 @@ begin
   Host := TCWSInternalGrid(Grid).FOwner;
   if Host = nil then
     Exit;
+  { Also called on every move of the editor (scrolling); no repaint then. }
+  if (Color = Host.FCellColor) and (Font.Color = Host.FCellTextColor) then
+    Exit;
   Color := Host.FCellColor;
   Font.Color := Host.FCellTextColor;
   if HandleAllocated then
     Invalidate;
 end;
 
-procedure TCWSGridInplaceEdit.CMShowingChanged(var Message: TMessage);
+procedure TCWSGridInplaceEdit.BoundsChanged;
 begin
+  { Vcl.Grids (UpdateEdit) gives the editor the grid's own Color and Font each
+    time it opens on a cell, and shows it with SetWindowPos, so there is no
+    CM_SHOWINGCHANGED to react to. This is the first virtual method called after
+    that. The colors go before inherited: a font change resets the text
+    rectangle that inherited sets. }
+  RefreshColors;
   inherited;
-  if Showing then
-    RefreshColors;
 end;
 
 procedure TCWSGridInplaceEdit.WMWindowPosChanging(var Message: TWMWindowPosChanging);
@@ -596,6 +604,13 @@ begin
       RDW_INVALIDATE or RDW_ERASE or RDW_FRAME or RDW_ALLCHILDREN)
   else
     inherited;
+end;
+
+procedure TCWSInternalGrid.CMFontChanged(var Message: TMessage);
+begin
+  { Vcl.Grids copies the grid's font, color included, to the open editor. }
+  inherited;
+  RefreshEditorColors;
 end;
 
 function TCWSInternalGrid.CreateEditor: TInplaceEdit;

@@ -8,7 +8,7 @@
 
 **[Strona internetowa / Website](https://czeslaw-wludarczyk.github.io/)**
 
-[![Version: 1.9.41](https://img.shields.io/badge/version-1.9.41-blue.svg)](CHANGELOG.md)
+[![Version: 1.9.42](https://img.shields.io/badge/version-1.9.42-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
 [![Platform: VCL](https://img.shields.io/badge/platform-VCL%20%7C%20Delphi-red.svg)](#-wymagania-systemowe)
 [![Windows 11](https://img.shields.io/badge/style-Windows%2011%20%7C%20WinUI%203-0078D4.svg)](#-wymagania-systemowe)
@@ -304,7 +304,11 @@ Używając tych komponentów, proszę o umieszczenie odpowiedniej informacji w s
 
 ## 🗓️ Co nowego
 
-**Najnowsza wersja — 1.9.41:**
+**Najnowsza wersja — 1.9.42:**
+
+- **Poprawka** `TCWSStringGrid`, `TCWSDBGrid`: **edytor w komórce używa kolorów `CellColor` i `CellTextColor`.** Dotąd otwierał się z kolorami `BackgroundColor` i `Font.Color`, także bez stylu VCL. Zmiana `Font` w trakcie edycji również nie gubi już koloru tekstu komórki.
+
+**Wersja 1.9.41:**
 
 - **Poprawka** **właściwości kolorów działają także przy włączonych stylach VCL — kontrolki publikują `StyleElements` i przekazują je do wewnętrznej kontrolki.** Dotąd przy aktywnym stylu wewnętrzna etykieta, pole edycji, memo lub siatka brały kolory ze stylu, a ustawienia kontrolki CWS były ignorowane. Domyślny wygląd się nie zmienia. Aby użyć własnych kolorów:
   - `TCWSCheckBox`, `TCWSRadioButton`, `TCWSSwitch`, `TCWSButton`, `TCWSMenuButton`, `TCWSStoreButton` — wyłącz `seFont` (tekst);
@@ -647,7 +651,11 @@ When using these components, please include appropriate attribution in your appl
 
 ## 🗓️ What's new
 
-**Latest release — 1.9.41:**
+**Latest release — 1.9.42:**
+
+- **Fixed** `TCWSStringGrid`, `TCWSDBGrid`: **the in-place editor uses `CellColor` and `CellTextColor`.** Until now it opened with `BackgroundColor` and `Font.Color`, also without a VCL style. Changing `Font` during editing no longer loses the cell text color either.
+
+**Release 1.9.41:**
 
 - **Fixed** **the color properties also work with VCL styles — the controls publish `StyleElements` and pass it on to the inner control.** Until now, with a style active, the inner label, edit, memo or grid took its colors from the style and the settings of the CWS control were ignored. The default look is unchanged. To use your own colors:
   - `TCWSCheckBox`, `TCWSRadioButton`, `TCWSSwitch`, `TCWSButton`, `TCWSMenuButton`, `TCWSStoreButton` — turn off `seFont` (text);
